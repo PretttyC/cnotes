@@ -1,0 +1,5 @@
+# 让本目录成为 pnpm 工作区根，避免向上被 ~/pnpm-workspace.yaml 接管
+packages: []
+
+allowBuilds:
+  esbuild: true
