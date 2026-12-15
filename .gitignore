@@ -5,6 +5,9 @@ node_modules/
 /docs/.vitepress/cache/
 /docs/.vitepress/dist/
 
+# Markmap 导出运行时的打包产物，由构建脚本自动生成
+/docs/.vitepress/generated/
+
 # 日志与环境变量
 *.log
 .env

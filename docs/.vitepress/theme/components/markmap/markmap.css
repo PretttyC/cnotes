@@ -1,0 +1,177 @@
+/* Size of a rendered ```markmap block. Override with --markmap-height / --markmap-width or per-block fence info. */
+.markmap-block {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: var(--markmap-width, 100%);
+  max-width: 100%;
+  height: var(--markmap-height, 480px);
+  margin: 16px 0;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  background: var(--vp-c-bg-soft);
+  overflow: hidden;
+}
+
+.markmap-stage {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+}
+
+.markmap-map {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.markmap-block markmap-view {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Keep the official map toolbar clear of the bottom-right resize grip. */
+.markmap-map markmap-view::part(toolbar) {
+  bottom: 26px;
+}
+
+.markmap-block.is-resizing {
+  border-color: color-mix(in srgb, var(--vp-c-brand-1) 45%, var(--vp-c-divider));
+}
+
+.mm-resize-handle {
+  position: absolute;
+  z-index: 20;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--vp-c-text-3);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mm-resize-width {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 10px;
+  cursor: ew-resize;
+}
+
+.mm-resize-height {
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 10px;
+  cursor: ns-resize;
+}
+
+.mm-resize-corner {
+  right: 0;
+  bottom: 0;
+  z-index: 22;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  width: 20px;
+  height: 20px;
+  cursor: nwse-resize;
+}
+
+.mm-resize-corner svg {
+  width: 15px;
+  height: 15px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  pointer-events: none;
+  opacity: .72;
+  transition: color .15s, opacity .15s;
+}
+
+.mm-resize-width:hover,
+.mm-resize-width:focus-visible {
+  background: linear-gradient(to left, color-mix(in srgb, var(--vp-c-brand-1) 45%, transparent) 0 5px, transparent 5px);
+}
+
+.mm-resize-height:hover,
+.mm-resize-height:focus-visible {
+  background: linear-gradient(to top, color-mix(in srgb, var(--vp-c-brand-1) 45%, transparent) 0 5px, transparent 5px);
+}
+
+.mm-resize-handle:focus-visible {
+  outline: none;
+}
+
+.mm-resize-corner:hover,
+.mm-resize-corner:focus-visible {
+  border-radius: 4px 0 8px 0;
+  background: color-mix(in srgb, var(--vp-c-brand-1) 12%, transparent);
+  color: var(--vp-c-brand-1);
+}
+
+.mm-resize-corner:hover svg,
+.mm-resize-corner:focus-visible svg {
+  opacity: 1;
+}
+
+.mm-resize-readout {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 15;
+  padding: 4px 7px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 6px;
+  background: var(--vp-c-bg-elv, var(--vp-c-bg));
+  color: var(--vp-c-text-2);
+  box-shadow: var(--vp-shadow-2);
+  font-family: var(--vp-font-family-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity .12s, transform .12s;
+}
+
+.mm-resize-readout.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+html.mm-resizing,
+html.mm-resizing * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+html.mm-resizing-width,
+html.mm-resizing-width * {
+  cursor: ew-resize !important;
+}
+
+html.mm-resizing-height,
+html.mm-resizing-height * {
+  cursor: ns-resize !important;
+}
+
+html.mm-resizing-both,
+html.mm-resizing-both * {
+  cursor: nwse-resize !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-resize-corner svg,
+  .mm-resize-readout {
+    transition: none;
+  }
+}

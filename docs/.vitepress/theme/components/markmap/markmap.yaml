@@ -1,0 +1,65 @@
+# Markmap 全局默认选项，对所有 ```markmap 代码块生效。
+# 写法与官网的 Markdown frontmatter 一致，选项放在 markmap: 下面：
+# https://markmap.js.org/docs/guide/options
+#
+# 单个代码块自己的 markmap: frontmatter 会覆盖这里的同名选项，
+# 其余全局选项继续生效。去掉下面某行前面的 # 即启用该设置。
+# 这里设置的是初始默认值；页面顶部工具栏的修改只影响当前预览，不会写回此文件。
+#
+# 本项目自定义扩展（不是官网的 frontmatter 选项）：
+# 在 Markdown 的 ```markmap 代码块开头，可以额外写 width=... 和 height=...
+# 为每个导图单独设置初始显示宽高，例如：
+#   ```markmap height=360 width=720
+# 不带单位时按 px 处理；也支持 px、%、vh、vw、rem、em。
+# width、height 只写在 Markdown 代码块开头，此 YAML 文件负责全局默认选项。
+
+markmap:
+  # 主题：classic（默认）、cards 或 minimal
+  # 本项目的 cards 主题会将换行后的卡片文字统一居中，避免左/右分支多行文字偏向一侧。
+  # 当前启用 cards 作为全局默认主题；改回其他主题只需修改或注释这一行。
+  theme: cards
+
+  # 布局：tree（默认）、two-sided 或 org-chart
+  # layout: tree
+
+  # 配色模式：light（默认）、dark 或 auto；不写时跟随站点深浅色
+  # colorScheme: dark
+
+  # 分支颜色，单个颜色会让所有分支同色；适用于 classic、cards
+  # color: ['#2980b9', '#c0392b']
+
+  # 节点超过该层级后沿用祖先颜色（根节点为第 1 层）；0 表示关闭
+  # colorDepth: 2
+
+  # 标签超过该宽度时换行（px）；0 表示不换行
+  # wrapWidth: 240
+
+  # 层级间距（px）
+  # levelGap: 80
+
+  # 同级节点间距（px）
+  # siblingGap: 5
+
+  # 初次显示时从该深度开始折叠（根节点深度为 0）
+  # foldLevel: 2
+
+  # 折叠、更新和适应画布动画的时长（ms）；0 表示关闭
+  # duration: 500
+
+  # 是否允许滚轮或双指缩放
+  # zoom: true
+
+  # 是否允许拖拽平移
+  # pan: true
+
+  # 最小缩放比例
+  # minScale: 0.1
+
+  # 最大缩放比例
+  # maxScale: 8
+
+  # 适应画布时四周留白（px）
+  # fitPadding: 20
+
+  # 适应画布时最多放大到的比例
+  # fitMaxScale: 2
