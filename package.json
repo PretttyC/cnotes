@@ -7,7 +7,6 @@
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",
-    "deploy:pages": "node scripts/deploy-github-pages.mjs",
     "build:markmap-runtime": "node scripts/build-markmap-runtime.mjs"
   },
   "devDependencies": {
