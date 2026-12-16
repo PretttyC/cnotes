@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitepress'
-import { markmapPlugin } from './plugins/markmap'
-import { buildMarkmapRuntime } from '../../scripts/build-markmap-runtime.mjs'
+import { markmapPlugin } from './theme/components/markmap/markmap'
+import { buildMarkmapRuntime } from './theme/components/markmap/build-markmap-runtime.mjs'
 
 // 运行时导出依赖生成的 bundle。由 VitePress 加载配置时统一生成，开发与构建共用。
 await buildMarkmapRuntime()
@@ -10,6 +10,8 @@ const githubPages = process.env.GITHUB_PAGES === 'true'
 
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
+  // 站点源目录（各页面 .md 所在目录），相对 docs/；.vitepress 仍在 docs/ 下。
+  srcDir: 'src',
   base: githubPages ? '/cnotes/' : '/',
   title: "cnotes",
   description: "A VitePress Site",

@@ -551,7 +551,7 @@ async function exportMap(format: ExportFormat): Promise<void> {
       return
     }
     if (format === 'html') {
-      const { default: runtime } = await import('../../../generated/markmap-runtime.js?raw')
+      const { default: runtime } = await import('../../../cache/markmap/markmap-runtime.js?raw')
       const html = buildExportHtml(markdown.value, runtime)
       downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), 'markmap.html')
       return

@@ -1,12 +1,9 @@
 # 依赖
 node_modules/
 
-# VitePress 站点根目录是 docs/：开发缓存与生产构建产物不入库
+# VitePress 站点根目录是 docs/：开发缓存（cache/markmap 下的 Markmap 导出运行时由构建自动生成）与生产构建产物不入库
 /docs/.vitepress/cache/
 /docs/.vitepress/dist/
-
-# Markmap 导出运行时的打包产物，由构建脚本自动生成
-/docs/.vitepress/generated/
 
 # 日志与环境变量
 *.log

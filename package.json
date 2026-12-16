@@ -6,8 +6,7 @@
   "scripts": {
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
-    "docs:preview": "vitepress preview docs",
-    "build:markmap-runtime": "node scripts/build-markmap-runtime.mjs"
+    "docs:preview": "vitepress preview docs"
   },
   "devDependencies": {
     "@markmap/canvas": "1.1.2",
