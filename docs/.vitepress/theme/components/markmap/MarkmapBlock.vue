@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue'
 import type { MarkmapViewElement } from '@markmap/element'
 import type { ViewOptions } from '@markmap/view'
 import MarkmapToolbar from './MarkmapToolbar.vue'
-import { centerCardsLabels, createDomTextMeasurer } from './markmap-utils'
+import { anchorCardsText, centerCardsLabels, createDomTextMeasurer } from './markmap-utils'
 import markmapYaml from './markmap.yaml?raw'
 
 const props = defineProps<{ source: string; height?: string; width?: string }>()
@@ -52,6 +52,9 @@ const sizeStyle = computed(() => {
   return style
 })
 const manualSize = ref<Size | null>(null)
+const toolbarVisible = ref(false)
+const toolbarToggle = ref<HTMLButtonElement | null>(null)
+const toolbarRegionId = `${useId()}-toolbar`
 const actualSize = ref<Size>({ width: 0, height: 0 })
 const resizeFloor = ref<Size>({ width: MIN_WIDTH, height: MIN_HEIGHT })
 const maxWidthLimit = ref(Number.POSITIVE_INFINITY)
@@ -94,6 +97,7 @@ let frameObserver: ResizeObserver | undefined
 let dragState: DragState | null = null
 let activeHandle: HTMLElement | null = null
 let fitFrame: number | undefined
+let fitImmediately = false
 
 function availableWidthForResize(): number {
   const parent = root.value?.parentElement
@@ -105,7 +109,7 @@ function availableWidthForResize(): number {
   return width > 0 ? width : (root.value?.getBoundingClientRect().width || MIN_WIDTH)
 }
 
-function measureFrame(): void {
+function measureFrame(fromScheduledFit = false): void {
   const el = root.value
   if (!el) return
   const rect = el.getBoundingClientRect()
@@ -124,7 +128,7 @@ function measureFrame(): void {
       resizeFloor.value = { width: floorWidth, height: floorHeight }
     }
   }
-  if (changed && !dragState) scheduleFit()
+  if (changed && !dragState && !fromScheduledFit) scheduleFit()
 }
 
 function resizeBounds(): { minWidth: number; minHeight: number; maxWidth: number } {
@@ -143,16 +147,39 @@ function clampResize(width: number, height: number, bounds: { minWidth: number; 
   }
 }
 
-function scheduleFit(): void {
-  if (typeof requestAnimationFrame !== 'function') {
-    view?.mm?.fit()
+function applyFit(immediate = false): void {
+  const map = view?.mm
+  if (!map) return
+  if (!immediate) {
+    map.fit()
     return
   }
-  if (fitFrame !== undefined) cancelAnimationFrame(fitFrame)
+  // Resize drags need synchronous transforms so the map tracks every frame instead of restarting an animation.
+  const options = map.options
+  const duration = options.duration
+  options.duration = 0
+  try {
+    map.fit()
+  } finally {
+    options.duration = duration
+  }
+}
+
+function scheduleFit(options: { immediate?: boolean } = {}): void {
+  if (typeof requestAnimationFrame !== 'function') {
+    applyFit(options.immediate)
+    return
+  }
+  const pending = fitFrame !== undefined
+  if (pending) cancelAnimationFrame(fitFrame)
+  if (options.immediate) fitImmediately = true
+  else if (!pending) fitImmediately = false
   fitFrame = requestAnimationFrame(() => {
     fitFrame = undefined
-    measureFrame()
-    view?.mm?.fit()
+    const immediate = fitImmediately
+    fitImmediately = false
+    measureFrame(true)
+    applyFit(immediate)
   })
 }
 
@@ -171,7 +198,7 @@ function endResize(options: { fit?: boolean } = {}): void {
   if (activeHandle?.hasPointerCapture?.(state.pointerId)) activeHandle.releasePointerCapture(state.pointerId)
   activeHandle = null
   resizeAxis.value = null
-  if (options.fit && state.changed) scheduleFit()
+  if (options.fit && state.changed) scheduleFit({ immediate: true })
 }
 
 function onResizePointerDown(axis: ResizeAxis, event: PointerEvent): void {
@@ -215,6 +242,7 @@ function onResizePointerMove(event: PointerEvent): void {
   if (Math.round(next.width) === state.startDisplayWidth && Math.round(next.height) === state.startDisplayHeight) return
   manualSize.value = next
   state.changed = true
+  scheduleFit({ immediate: true })
 }
 
 function onResizePointerEnd(event: PointerEvent): void {
@@ -254,6 +282,18 @@ function resetSize(): void {
   if (!manualSize.value) return
   manualSize.value = null
   scheduleFit()
+}
+
+async function setToolbarVisible(visible: boolean): Promise<void> {
+  if (toolbarVisible.value === visible) return
+  toolbarVisible.value = visible
+  await nextTick()
+  scheduleFit()
+  if (visible) {
+    root.value?.querySelector<HTMLElement>('.mm-editor-bar button')?.focus()
+  } else {
+    toolbarToggle.value?.focus()
+  }
 }
 
 function currentColorScheme(): 'light' | 'dark' {
@@ -372,6 +412,7 @@ onMounted(async () => {
   el.markdown = elementMarkdownFor(markdown.value)
   container.value.replaceChildren(el)
   view = el
+  if (view.mm) anchorCardsText(view.mm)
   syncToolbarState(markdown.value)
 
   themeColorObserver = new MutationObserver(syncColorScheme)
@@ -441,6 +482,8 @@ function onRendererChange(value: string): void {
   if (!view || (value !== 'svg' && value !== 'canvas')) return
   if (view.renderer === value) return
   view.renderer = value
+  // 切换 renderer 时 <markmap-view> 会重建 Markmap 实例，需要重新挂上居中锚点。
+  if (view.mm) anchorCardsText(view.mm)
   syncToolbarState(markdown.value)
 }
 
@@ -554,6 +597,8 @@ onBeforeUnmount(() => {
     :style="frameStyle"
   >
     <MarkmapToolbar
+      v-if="toolbarVisible"
+      :id="toolbarRegionId"
       :layout="toolbar.layout"
       :theme="toolbar.theme"
       :color-scheme="toolbar.colorScheme"
@@ -569,7 +614,24 @@ onBeforeUnmount(() => {
       @update:renderer="onRendererChange"
       @reset-size="resetSize"
       @export="exportMap"
+      @collapse-toolbar="setToolbarVisible(false)"
     />
+    <button
+      v-else
+      ref="toolbarToggle"
+      type="button"
+      class="mm-toolbar-reveal"
+      aria-label="显示工具栏"
+      title="显示工具栏"
+      :aria-controls="toolbarRegionId"
+      aria-expanded="false"
+      @click="setToolbarVisible(true)"
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M2 4h12M2 8h12M2 12h12M5 2.5v3M11 6.5v3M7 10.5v3" />
+      </svg>
+      <span>工具栏</span>
+    </button>
     <div class="markmap-stage">
       <div ref="container" class="markmap-map" />
       <div
@@ -580,12 +642,12 @@ onBeforeUnmount(() => {
       <div
         class="mm-resize-handle mm-resize-width"
         role="separator"
-        aria-label="Resize map width"
+        aria-label="调整导图宽度"
         aria-orientation="vertical"
         :aria-valuenow="currentWidth || undefined"
         :aria-valuemin="ariaMinWidth"
         :aria-valuemax="ariaMaxWidth"
-        title="Drag to resize width · Double-click to reset"
+        title="拖动调整宽度 · 双击重置"
         tabindex="0"
         @pointerdown="onResizePointerDown('width', $event)"
         @lostpointercapture="onResizePointerEnd"
@@ -597,11 +659,11 @@ onBeforeUnmount(() => {
       <div
         class="mm-resize-handle mm-resize-height"
         role="separator"
-        aria-label="Resize map height"
+        aria-label="调整导图高度"
         aria-orientation="horizontal"
         :aria-valuenow="currentHeight || undefined"
         :aria-valuemin="resizeFloor.height"
-        title="Drag to resize height · Double-click to reset"
+        title="拖动调整高度 · 双击重置"
         tabindex="0"
         @pointerdown="onResizePointerDown('height', $event)"
         @lostpointercapture="onResizePointerEnd"
@@ -613,8 +675,8 @@ onBeforeUnmount(() => {
       <button
         type="button"
         class="mm-resize-handle mm-resize-corner"
-        aria-label="Resize map width and height"
-        title="Drag to resize · Double-click to reset"
+        aria-label="调整导图宽度和高度"
+        title="拖动调整大小 · 双击重置"
         @pointerdown="onResizePointerDown('both', $event)"
         @lostpointercapture="onResizePointerEnd"
         @keydown="onResizeKeyDown('both', $event)"

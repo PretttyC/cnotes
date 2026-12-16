@@ -1,7 +1,7 @@
 import '@markmap/element'
 import type { MarkmapViewElement } from '@markmap/element'
 import { resolveViewOptions } from '@markmap/view'
-import { centerCardsLabels, createDomTextMeasurer } from './markmap-utils'
+import { anchorCardsText, centerCardsLabels, createDomTextMeasurer } from './markmap-utils'
 
 interface StandaloneMarkmapData {
   options?: Record<string, unknown>
@@ -29,6 +29,7 @@ function mount(): void {
   view.options = options
   view.markdown = data.viewMarkdown
   document.body.append(view)
+  if (view.mm) anchorCardsText(view.mm)
 }
 
 if (document.readyState === 'loading') {

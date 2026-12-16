@@ -1,4 +1,4 @@
-import type { ViewOptions } from '@markmap/view'
+import type { Markmap, ViewOptions } from '@markmap/view'
 
 export type MarkmapTheme = NonNullable<ViewOptions['theme']>
 export type MarkmapMeasurer = NonNullable<ViewOptions['measurer']>
@@ -51,4 +51,89 @@ export function centerCardsLabels(theme: MarkmapTheme): MarkmapTheme {
     wrapped.configure = (options) => centerCardsLabels(configure(options))
   }
   return wrapped
+}
+
+interface SvgLabelBackend {
+  get?: (key: string) => Element | null
+}
+
+interface TextRunGeometry {
+  x?: number
+  width?: number
+}
+
+interface TextPrimitiveGeometry {
+  kind?: string
+  runs?: TextRunGeometry[]
+}
+
+interface LabelNodeItem {
+  node?: { id?: string }
+  text?: { primitives?: TextPrimitiveGeometry[] }
+}
+
+interface LabelFrameState {
+  nodes?: LabelNodeItem[]
+}
+
+interface AnchorableMarkmap {
+  drawFrame: (state: unknown) => void
+  frame?: unknown
+  theme?: { name?: string }
+  backend?: SvgLabelBackend
+}
+
+const anchoredMaps = new WeakSet<object>()
+
+function anchorTextRuns(map: AnchorableMarkmap, state: unknown): void {
+  if (map.theme?.name !== 'cards') return
+  const backend = map.backend
+  const get = backend?.get
+  const nodes = (state as LabelFrameState | undefined)?.nodes
+  if (!backend || typeof get !== 'function' || !Array.isArray(nodes)) return
+
+  for (const item of nodes) {
+    const id = item?.node?.id
+    const primitives = item?.text?.primitives
+    if (id == null || !Array.isArray(primitives)) continue
+    const textPrimitives = primitives.filter((primitive) => primitive.kind === 'text' && Array.isArray(primitive.runs))
+    if (!textPrimitives.length) continue
+    const group = get.call(backend, `node:${id}`)
+    if (!group) continue
+    const labelGroup = Array.from(group.children).find((child) => child.tagName.toLowerCase() === 'g')
+    if (!labelGroup) continue
+    const textElements = Array.from(labelGroup.children).filter((child) => child.tagName.toLowerCase() === 'text')
+
+    textPrimitives.forEach((primitive, textIndex) => {
+      const textElement = textElements[textIndex]
+      if (!textElement) return
+      const spans = Array.from(textElement.children).filter((child) => child.tagName.toLowerCase() === 'tspan')
+      primitive.runs!.forEach((run, runIndex) => {
+        const span = spans[runIndex]
+        if (!span || !Number.isFinite(run.x) || !Number.isFinite(run.width)) return
+        // Markmap lays runs out from the left edge using measured widths, and cards mirror
+        // single-line padding to fake centering. Once zoomed, the browser may rasterize glyphs
+        // with slightly different advances, leaving the text visibly off-center. Anchor each
+        // run at its measured center so the browser always centers the painted glyphs there.
+        const centerX = String((run.x as number) + (run.width as number) / 2)
+        if (span.getAttribute('x') !== centerX) span.setAttribute('x', centerX)
+        if (span.getAttribute('text-anchor') !== 'middle') span.setAttribute('text-anchor', 'middle')
+      })
+    })
+  }
+}
+
+// cards 主题的标签在 SVG 里以 <text>/<tspan> 绘制。每次绘制后把每个 run 的起点改到它的
+// 测量中心并设置 text-anchor=middle，这样缩放引起的字形宽度变化也不会让文本偏离卡片中心。
+// 同时兼容独立 HTML 导出运行时；Canvas 后端不受 SVG 字体缩放重排影响，直接跳过。
+export function anchorCardsText(map: Markmap): void {
+  const target = map as unknown as AnchorableMarkmap
+  if (anchoredMaps.has(target)) return
+  anchoredMaps.add(target)
+  const drawFrame = target.drawFrame.bind(map)
+  target.drawFrame = (state: unknown) => {
+    drawFrame(state)
+    anchorTextRuns(target, state)
+  }
+  if (target.frame) anchorTextRuns(target, target.frame)
 }

@@ -1,5 +1,6 @@
 /* Size of a rendered ```markmap block. Override with --markmap-height / --markmap-width or per-block fence info. */
 .markmap-block {
+  position: relative;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -24,6 +25,52 @@
   width: 100%;
   height: 100%;
   min-height: 0;
+}
+
+.mm-toolbar-reveal {
+  position: absolute;
+  top: 10px;
+  right: 16px;
+  z-index: 23;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  box-sizing: border-box;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 6px;
+  background: var(--vp-c-bg-elv, var(--vp-c-bg));
+  box-shadow: var(--vp-shadow-2);
+  color: var(--vp-c-text-2);
+  font-family: var(--vp-font-family-base);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color .15s, color .15s, background-color .15s;
+}
+
+.mm-toolbar-reveal svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.mm-toolbar-reveal:hover {
+  border-color: var(--vp-c-brand-1);
+  color: var(--vp-c-text-1);
+}
+
+.mm-toolbar-reveal:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
 }
 
 .markmap-block markmap-view {
@@ -171,7 +218,8 @@ html.mm-resizing-both * {
 
 @media (prefers-reduced-motion: reduce) {
   .mm-resize-corner svg,
-  .mm-resize-readout {
+  .mm-resize-readout,
+  .mm-toolbar-reveal {
     transition: none;
   }
 }

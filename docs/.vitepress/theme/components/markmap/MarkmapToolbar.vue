@@ -5,6 +5,7 @@ type MenuName = 'export' | 'options'
 type ExportFormat = 'svg' | 'png' | 'html' | 'markdown'
 
 const props = defineProps<{
+  id?: string
   layout: string
   theme: string
   colorScheme: string
@@ -23,6 +24,7 @@ const emit = defineEmits<{
   (event: 'update:renderer', value: string): void
   (event: 'reset-size'): void
   (event: 'export', format: ExportFormat): void
+  (event: 'collapse-toolbar'): void
 }>()
 
 const layouts = [
@@ -94,7 +96,7 @@ function onRendererChange(event: Event): void {
 </script>
 
 <template>
-  <div ref="root" class="mm-editor-bar" role="toolbar" aria-label="Markmap controls">
+  <div :id="props.id" ref="root" class="mm-editor-bar" role="toolbar" aria-label="Markmap controls">
     <div class="mm-bar-group">
       <div class="mm-menu">
         <button
@@ -213,6 +215,17 @@ function onRendererChange(event: Event): void {
         </div>
       </div>
     </div>
+    <button
+      type="button"
+      class="mm-btn mm-collapse"
+      aria-label="隐藏工具栏"
+      title="隐藏工具栏"
+      :aria-controls="props.id"
+      aria-expanded="true"
+      @click="emit('collapse-toolbar')"
+    >
+      <svg class="mm-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4" /></svg>
+    </button>
   </div>
 </template>
 
@@ -262,6 +275,7 @@ function onRendererChange(event: Event): void {
 }
 .mm-btn:hover { border-color: var(--vp-c-brand-1); color: var(--vp-c-text-1); }
 .mm-btn[aria-expanded="true"] { border-color: var(--vp-c-brand-1); color: var(--vp-c-text-1); }
+.mm-collapse { flex: none; width: 28px; padding: 0; }
 .mm-btn:focus-visible, .mm-segmented button:focus-visible, .mm-menu-item:focus-visible, .mm-docs-link:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 2px; }
 .mm-chevron { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .mm-segmented {
