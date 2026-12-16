@@ -30,7 +30,8 @@ if (!existsSync(join(distDir, 'index.html'))) throw new Error('VitePress 构建�
 writeFileSync(join(distDir, '.nojekyll'), '')
 
 const tempDir = mkdtempSync(join(tmpdir(), 'cnotes-pages-'))
-const gitEnv = { ...process.env, GIT_INDEX_FILE: join(tempDir, 'index') }
+// 显式把 dist 当作工作树根目录，避免索引里出现 docs/.vitepress/dist 前缀。
+const gitEnv = { ...process.env, GIT_INDEX_FILE: join(tempDir, 'index'), GIT_WORK_TREE: distDir }
 try {
   // 用临时索引直接生成 gh-pages 提交，不改动当前分支与工作区。
   capture('git', ['read-tree', '--empty'], { env: gitEnv })
