@@ -231,27 +231,32 @@ function onRendererChange(event: Event): void {
 
 <style scoped>
 .mm-editor-bar {
-  position: relative;
-  z-index: 10;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 24;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 8px 12px;
+  gap: 6px;
+  width: calc(100% / var(--mm-bar-scale, 1));
+  min-height: 40px;
+  padding: 6px 10px;
   box-sizing: border-box;
   border-bottom: 1px solid var(--vp-c-divider);
-  background: var(--vp-c-bg-soft);
+  background: color-mix(in srgb, var(--vp-c-bg-soft) 92%, transparent);
   color: var(--vp-c-text-2);
   font-family: var(--vp-font-family-base);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 500;
   line-height: 1.4;
+  transform: scale(var(--mm-bar-scale, 1));
+  transform-origin: top left;
 }
 .mm-bar-group, .mm-bar-controls, .mm-menu {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 .mm-bar-controls, .mm-bar-group { flex-wrap: wrap; }
 .mm-bar-spacer { flex: 1 1 auto; }
@@ -261,8 +266,8 @@ function onRendererChange(event: Event): void {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  height: 28px;
-  padding: 0 9px;
+  height: 24px;
+  padding: 0 7px;
   box-sizing: border-box;
   border: 1px solid var(--vp-c-divider);
   border-radius: 6px;
@@ -275,14 +280,14 @@ function onRendererChange(event: Event): void {
 }
 .mm-btn:hover { border-color: var(--vp-c-brand-1); color: var(--vp-c-text-1); }
 .mm-btn[aria-expanded="true"] { border-color: var(--vp-c-brand-1); color: var(--vp-c-text-1); }
-.mm-collapse { flex: none; width: 28px; padding: 0; }
+.mm-collapse { flex: none; width: 24px; padding: 0; }
 .mm-btn:focus-visible, .mm-segmented button:focus-visible, .mm-menu-item:focus-visible, .mm-docs-link:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 2px; }
 .mm-chevron { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .mm-segmented {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  height: 28px;
+  height: 24px;
   padding: 2px;
   box-sizing: border-box;
   border: 1px solid var(--vp-c-divider);
@@ -290,8 +295,8 @@ function onRendererChange(event: Event): void {
   background: var(--vp-c-bg);
 }
 .mm-segmented button {
-  height: 22px;
-  padding: 0 9px;
+  height: 19px;
+  padding: 0 7px;
   border: 0;
   border-radius: 5px;
   background: transparent;

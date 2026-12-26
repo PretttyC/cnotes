@@ -1,11 +1,35 @@
+import { readFileSync } from 'node:fs'
+import { parse as parseYaml } from 'yaml'
 import type { MarkdownRenderer } from 'vitepress'
 
 const LENGTH_RE = /^(\d+(?:\.\d+)?)(px|%|vh|vw|rem|em)?$/i
+
+type BlockSize = { height?: string; width?: string }
 
 function normalizeLength(value: string | undefined): string | undefined {
   const match = value?.trim().match(LENGTH_RE)
   if (!match || Number(match[1]) <= 0) return
   return `${match[1]}${match[2]?.toLowerCase() ?? 'px'}`
+}
+
+/**
+ * Read the global default display size from the `size:` section of markmap.yaml
+ * at build time, so every ```markmap block gets it without repeating the values
+ * in each fence info string.
+ */
+function readDefaultSize(): BlockSize {
+  try {
+    const raw = readFileSync(new URL('./markmap.yaml', import.meta.url), 'utf8')
+    const config = parseYaml(raw) as { size?: Record<string, unknown> } | null
+    const size = config?.size
+    if (!size || typeof size !== 'object') return {}
+    const read = (value: unknown): string | undefined =>
+      typeof value === 'string' || typeof value === 'number' ? normalizeLength(String(value)) : undefined
+    return { height: read(size.height), width: read(size.width) }
+  } catch (error) {
+    console.warn('[markmap] 读取 markmap.yaml 的 size 默认尺寸失败，已忽略：', error)
+    return {}
+  }
 }
 
 /**
@@ -23,11 +47,15 @@ function normalizeLength(value: string | undefined): string | undefined {
  *   # My map
  *   ```
  *
- * Values accept px, %, vh, vw, rem, and em; unitless values mean px.
+ * Values accept px, %, vh, vw, rem, and em; unitless values mean px. A block
+ * that omits height= or width= falls back to the `size:` defaults in
+ * markmap.yaml.
  */
 export function markmapPlugin(md: MarkdownRenderer): void {
   const defaultFence = md.renderer.rules.fence
   if (!defaultFence) return
+
+  const defaultSize = readDefaultSize()
 
   md.renderer.rules.fence = (tokens, idx, options, env, self) => {
     const token = tokens[idx]
@@ -37,10 +65,10 @@ export function markmapPlugin(md: MarkdownRenderer): void {
         const [key, value] = part.split('=', 2)
         const length = normalizeLength(value)
         return (key === 'height' || key === 'width') && length ? [[key, length]] : []
-      }))
-      const height = size.height ? ` height="${size.height}"` : ''
-      const width = size.width ? ` width="${size.width}"` : ''
-      return `<MarkmapBlock source="${source}"${height}${width} />\n`
+      })) as BlockSize
+      const height = size.height ?? defaultSize.height
+      const width = size.width ?? defaultSize.width
+      return `<MarkmapBlock source="${source}"${height ? ` height="${height}"` : ''}${width ? ` width="${width}"` : ''} />\n`
     }
     return defaultFence(tokens, idx, options, env, self)
   }

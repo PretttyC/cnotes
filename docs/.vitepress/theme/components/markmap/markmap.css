@@ -1,4 +1,5 @@
-/* Size of a rendered ```markmap block. Override with --markmap-height / --markmap-width or per-block fence info. */
+/* Size of a rendered ```markmap block. Defaults come from the `size:` section of markmap.yaml
+   (emitted by the fence plugin); --markmap-height / --markmap-width are the CSS fallback. */
 .markmap-block {
   position: relative;
   display: flex;
@@ -29,33 +30,35 @@
 
 .mm-toolbar-reveal {
   position: absolute;
-  top: 10px;
-  right: 16px;
+  top: 6px;
+  right: 10px;
   z-index: 23;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 9px;
+  gap: 4px;
+  height: 22px;
+  padding: 0 7px;
   box-sizing: border-box;
   border: 1px solid var(--vp-c-divider);
-  border-radius: 6px;
+  border-radius: 5px;
   background: var(--vp-c-bg-elv, var(--vp-c-bg));
   box-shadow: var(--vp-shadow-2);
   color: var(--vp-c-text-2);
   font-family: var(--vp-font-family-base);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 500;
   line-height: 1.4;
   white-space: nowrap;
   cursor: pointer;
+  transform: scale(var(--mm-ui-scale, 1));
+  transform-origin: top right;
   transition: border-color .15s, color .15s, background-color .15s;
 }
 
 .mm-toolbar-reveal svg {
-  width: 15px;
-  height: 15px;
+  width: 13px;
+  height: 13px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.3;
@@ -77,11 +80,20 @@
   display: block;
   width: 100%;
   height: 100%;
+  /* Reserve the bands the two toolbars occupy, so a drawing that fills the frame never slides
+     under them. fit() measures the SVG inside, which this padding shrinks. Keep in sync with
+     toolbarBands() in MarkmapBlock.vue. */
+  box-sizing: border-box;
+  padding: calc(14px + 22px * var(--mm-ui-scale, 1)) 0
+    calc(24px + 34px * var(--mm-toolbar-scale, 1) * var(--mm-ui-scale, 1));
 }
 
 /* Keep the official map toolbar clear of the bottom-right resize grip. */
 .markmap-map markmap-view::part(toolbar) {
-  bottom: 26px;
+  bottom: 16px;
+  right: 8px;
+  transform: scale(calc(var(--mm-ui-scale, 1) * var(--mm-toolbar-scale, 1)));
+  transform-origin: bottom right;
 }
 
 .markmap-block.is-resizing {
@@ -125,14 +137,14 @@
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   cursor: nwse-resize;
 }
 
 .mm-resize-corner svg {
-  width: 15px;
-  height: 15px;
+  width: 13px;
+  height: 13px;
   overflow: visible;
   fill: none;
   stroke: currentColor;

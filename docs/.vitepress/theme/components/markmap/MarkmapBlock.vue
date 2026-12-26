@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue'
 import type { MarkmapViewElement } from '@markmap/element'
-import type { ViewOptions } from '@markmap/view'
+import type { Markmap, ViewOptions } from '@markmap/view'
 import MarkmapToolbar from './MarkmapToolbar.vue'
-import { anchorCardsText, centerCardsLabels, createDomTextMeasurer } from './markmap-utils'
+import { anchorCardsText, centerCardsLabels, compactTheme, createDomTextMeasurer } from './markmap-utils'
 import markmapYaml from './markmap.yaml?raw'
 
 const props = defineProps<{ source: string; height?: string; width?: string }>()
@@ -19,6 +19,21 @@ const MIN_WIDTH = 320
 const MIN_HEIGHT = 260
 const KEYBOARD_STEP = 16
 const KEYBOARD_STEP_LARGE = 48
+const UI_SCALE_MIN = 0.6
+const UI_SCALE_MAX = 2.2
+const BAR_SCALE_MAX = 1.5
+// Bands an auto-sized frame keeps above and below the drawing so the toolbars pinned to the frame
+// corners never slide under it: each toolbar's inset, its height at the current toolbar scale and
+// an 8px gap. The same numbers are the padding of <markmap-view>, which is what shrinks the area
+// fit() measures. REVEAL_HEIGHT is the button's height in markmap.css; TOOLBAR_HEIGHT is the
+// official toolbar's own height, which TOOLBAR_SCALE shrinks.
+const REVEAL_INSET = 6
+const TOOLBAR_INSET = 16
+const REVEAL_HEIGHT = 22
+const TOOLBAR_HEIGHT = 34
+const TOOLBAR_SCALE = 0.8
+const TOOLBAR_GAP = 8
+const AUTO_HEIGHT_MIN = 180
 
 type Size = { width: number; height: number }
 type ResizeAxis = 'width' | 'height' | 'both'
@@ -53,18 +68,33 @@ const sizeStyle = computed(() => {
 })
 const manualSize = ref<Size | null>(null)
 const toolbarVisible = ref(false)
+const uiScale = ref(1)
+const barScale = ref(1)
 const toolbarToggle = ref<HTMLButtonElement | null>(null)
 const toolbarRegionId = `${useId()}-toolbar`
 const actualSize = ref<Size>({ width: 0, height: 0 })
+const baselineSize = ref<Size | null>(null)
+const autoSize = ref<Size | null>(null)
 const resizeFloor = ref<Size>({ width: MIN_WIDTH, height: MIN_HEIGHT })
 const maxWidthLimit = ref(Number.POSITIVE_INFINITY)
 const resizeAxis = ref<ResizeAxis | null>(null)
 const resizeHintVisible = ref(false)
 const frameStyle = computed(() => {
-  const style: Record<string, string> = { ...sizeStyle.value }
+  const style: Record<string, string> = {
+    ...sizeStyle.value,
+    '--mm-ui-scale': uiScale.value.toFixed(2),
+    '--mm-bar-scale': barScale.value.toFixed(2),
+    '--mm-toolbar-scale': TOOLBAR_SCALE.toFixed(2)
+  }
   if (manualSize.value) {
     style.width = `${manualSize.value.width}px`
     style.height = `${manualSize.value.height}px`
+  } else if (autoSize.value) {
+    // The frame hugs the drawing; the configured size stays the upper bound.
+    style.width = `${autoSize.value.width}px`
+    style.height = `${autoSize.value.height}px`
+    style.maxWidth = 'var(--markmap-width, 100%)'
+    style.maxHeight = 'var(--markmap-height, 480px)'
   }
   return style
 })
@@ -84,6 +114,8 @@ const toolbar = reactive({
 })
 
 let view: MarkmapViewElement | undefined
+let zoomMap: Markmap | undefined
+let stopZoomListener: (() => void) | undefined
 let parse: typeof import('@markmap/parse') | undefined
 let yaml: typeof import('yaml') | undefined
 let disposeMeasurer: (() => void) | undefined
@@ -128,7 +160,12 @@ function measureFrame(fromScheduledFit = false): void {
       resizeFloor.value = { width: floorWidth, height: floorHeight }
     }
   }
+  if (!manualSize.value && !dragState && width > 0 && height > 0) {
+    baselineSize.value = { width, height }
+  }
   if (changed && !dragState && !fromScheduledFit) scheduleFit()
+  refreshUiScale()
+  updateAutoSize()
 }
 
 function resizeBounds(): { minWidth: number; minHeight: number; maxWidth: number } {
@@ -181,6 +218,101 @@ function scheduleFit(options: { immediate?: boolean } = {}): void {
     measureFrame(true)
     applyFit(immediate)
   })
+}
+
+function readFitScale(map: Markmap | undefined): number | undefined {
+  const value = (map as unknown as { fitScale?: number } | undefined)?.fitScale
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined
+}
+
+// Linear size of the frame relative to the size it was first laid out at, so dragging the
+// resize handles grows or shrinks the toolbars together with the map area.
+function frameScale(): number {
+  const base = baselineSize.value
+  const width = currentWidth.value
+  const height = currentHeight.value
+  if (!base || !width || !height) return 1
+  const ratio = Math.sqrt((width / base.width) * (height / base.height))
+  return Number.isFinite(ratio) && ratio > 0 ? ratio : 1
+}
+
+// Toolbars follow the frame size times the map zoom; the zoom ratio is relative to the fitted
+// scale, so a freshly fitted map keeps the toolbars at the frame's size.
+function applyUiScale(k: number): void {
+  const fitScale = readFitScale(view?.mm)
+  const zoomRatio = fitScale && Number.isFinite(k) && k > 0 ? k / fitScale : 1
+  const next = Math.min(UI_SCALE_MAX, Math.max(UI_SCALE_MIN, frameScale() * zoomRatio))
+  if (Math.abs(next - uiScale.value) < 0.005) return
+  uiScale.value = next
+  barScale.value = Math.min(BAR_SCALE_MAX, next)
+}
+
+function refreshUiScale(): void {
+  applyUiScale(view?.mm?.transform.k ?? 1)
+}
+
+// Space the two toolbars need above and below the drawing at the current toolbar scale. Keep this
+// in sync with the padding of <markmap-view> in markmap.css.
+function toolbarBands(): { top: number; bottom: number } {
+  const scale = uiScale.value
+  return {
+    top: REVEAL_INSET + TOOLBAR_GAP + REVEAL_HEIGHT * scale,
+    bottom: TOOLBAR_INSET + TOOLBAR_GAP + TOOLBAR_HEIGHT * TOOLBAR_SCALE * scale
+  }
+}
+
+// Size the frame to the drawing: a small map no longer sits in the middle of a large empty box, so
+// the toolbars pinned to the frame corners stay close to it. The scale is the one fit() would pick
+// at the available width, so the frame never shrinks the drawing; the configured size stays the
+// upper bound, and a manually resized frame keeps its size.
+function updateAutoSize(): void {
+  if (manualSize.value || dragState) return
+  const map = view?.mm
+  const bounds = map?.result?.bounds
+  if (!view || !map || !bounds) return
+  const available = availableWidthForResize()
+  const values = [bounds.width, bounds.height, available]
+  if (!values.every((value) => Number.isFinite(value) && value > 0)) return
+  const padding = map.options.fitPadding ?? 20
+  const maxScale = map.options.fitMaxScale ?? 2
+  const { top, bottom } = toolbarBands()
+  const scale = Math.min((available - 2 * padding - 2) / bounds.width, maxScale, heightScaleLimit(bounds.height, padding, top, bottom))
+  if (!Number.isFinite(scale) || scale <= 0) return
+  const width = Math.max(MIN_WIDTH, Math.ceil(bounds.width * scale + 2 * padding + 2))
+  const height = Math.max(AUTO_HEIGHT_MIN, Math.ceil(bounds.height * scale + 2 * padding + top + bottom + 2))
+  const previous = autoSize.value
+  if (previous && Math.abs(previous.width - width) <= 2 && Math.abs(previous.height - height) <= 2) return
+  autoSize.value = { width, height }
+  scheduleFit({ immediate: true })
+}
+
+// The configured height caps the frame, so a tall drawing has to shrink until it fits; that scale
+// also decides how wide the frame should be, otherwise the drawing would sit in a wide empty box.
+// Read the cap from the style rather than from the current frame, which a drag may have shrunk.
+function heightScaleLimit(boundsHeight: number, padding: number, top: number, bottom: number): number {
+  const el = root.value
+  if (!el) return Number.POSITIVE_INFINITY
+  const maxHeight = getComputedStyle(el).maxHeight
+  const cap = maxHeight.endsWith('px') ? parseFloat(maxHeight) : Number.NaN
+  if (!Number.isFinite(cap) || cap <= 0) return Number.POSITIVE_INFINITY
+  const scale = (cap - 2 - top - bottom - 2 * padding) / boundsHeight
+  return scale > 0 ? scale : Number.POSITIVE_INFINITY
+}
+
+function onViewRender(): void {
+  subscribeZoom()
+  updateAutoSize()
+}
+
+function subscribeZoom(): void {
+  const map = view?.mm
+  if (!map || map === zoomMap) return
+  stopZoomListener?.()
+  zoomMap = map
+  stopZoomListener = map.on('zoom', (transform) => {
+    applyUiScale(transform.k)
+  })
+  applyUiScale(map.transform.k)
 }
 
 function removeResizeListeners(): void {
@@ -367,11 +499,24 @@ onMounted(async () => {
     return raw
   }
 
+  // resolveViewOptions omits the theme when it is the built-in default (classic), which would
+  // leave it uncompacted. Resolving again against a base theme materialises it.
+  let baseTheme: ViewOptions['theme'] | undefined
+  const resolveOptions = (raw: Record<string, unknown>): ViewOptions => {
+    const { options } = viewModule.resolveViewOptions({}, raw)
+    if (options.theme) return options
+    const requested = typeof raw.theme === 'string' ? raw.theme : 'classic'
+    baseTheme ??= viewModule.resolveViewOptions({}, { theme: 'cards' }).options.theme
+    if (!baseTheme) return options
+    const retry = viewModule.resolveViewOptions({ theme: baseTheme }, { ...raw, theme: requested }).options
+    return retry.theme?.name === requested ? retry : options
+  }
+
   const viewOptionsFor = (text: string): ViewOptions => {
     const raw = { ...mergedOptions(text) }
     if (raw.colorScheme == null) raw.colorScheme = currentColorScheme()
-    const { options } = viewModule.resolveViewOptions({}, raw)
-    if (options.theme) options.theme = centerCardsLabels(options.theme)
+    const options = resolveOptions(raw)
+    if (options.theme) options.theme = compactTheme(centerCardsLabels(options.theme))
     options.measurer = domMeasurer.measurer
     return options
   }
@@ -379,7 +524,9 @@ onMounted(async () => {
   const elementMarkdownFor = (text: string): string => {
     const { frontmatter } = readOptions(text)
     const options = { ...mergedOptions(text) }
-    if (viewOptionsFor(text).theme?.name === 'cards') delete options.theme
+    // The theme is handed to the element as a resolved object in view options; keeping its name in
+    // the frontmatter would make the element resolve the built-in theme again and drop our overrides.
+    delete options.theme
     if (options.colorScheme == null) delete options.colorScheme
     const hasOptions = Object.keys(options).length > 0
     const nextFrontmatter: Record<string, unknown> = { ...frontmatter }
@@ -413,6 +560,8 @@ onMounted(async () => {
   container.value.replaceChildren(el)
   view = el
   if (view.mm) anchorCardsText(view.mm)
+  el.addEventListener('render', onViewRender)
+  subscribeZoom()
   syncToolbarState(markdown.value)
 
   themeColorObserver = new MutationObserver(syncColorScheme)
@@ -484,6 +633,8 @@ function onRendererChange(value: string): void {
   view.renderer = value
   // 切换 renderer 时 <markmap-view> 会重建 Markmap 实例，需要重新挂上居中锚点。
   if (view.mm) anchorCardsText(view.mm)
+  subscribeZoom()
+  updateAutoSize()
   syncToolbarState(markdown.value)
 }
 
@@ -584,6 +735,10 @@ onBeforeUnmount(() => {
   }
   themeColorObserver?.disconnect()
   disposeMeasurer?.()
+  stopZoomListener?.()
+  stopZoomListener = undefined
+  zoomMap = undefined
+  view?.removeEventListener('render', onViewRender)
   view?.remove()
   view = undefined
 })

@@ -53,6 +53,22 @@ export function centerCardsLabels(theme: MarkmapTheme): MarkmapTheme {
   return wrapped
 }
 
+// 官方主题的默认节点偏大（16px 字号、32px 高的卡片）。把字号、行高、内边距和最小高度
+// 收紧一档，让同样的导图在同样的宽度下更紧凑、节点更小。configure() 会生成新的主题实例，
+// 因此这里也包装 configure，确保块内 color/colorDepth 等选项生效后仍然保持紧凑。
+export function compactTheme(theme: MarkmapTheme): MarkmapTheme {
+  const wrapped: MarkmapTheme = {
+    ...theme,
+    font: { ...theme.font, size: 13, lineHeight: 17 },
+    node: { ...theme.node, padding: [4, 8, 4, 8], minHeight: 26 }
+  }
+  if (theme.configure) {
+    const configure = theme.configure
+    wrapped.configure = (options) => compactTheme(configure(options))
+  }
+  return wrapped
+}
+
 interface SvgLabelBackend {
   get?: (key: string) => Element | null
 }

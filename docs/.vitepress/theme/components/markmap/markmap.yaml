@@ -7,11 +7,18 @@
 # 这里设置的是初始默认值；页面顶部工具栏（默认收起，可点击导图右上角「工具栏」展开）的修改只影响当前预览，不会写回此文件。
 #
 # 本项目自定义扩展（不是官网的 frontmatter 选项）：
-# 在 Markdown 的 ```markmap 代码块开头，可以额外写 width=... 和 height=...
-# 为每个导图单独设置初始显示宽高，例如：
-#   ```markmap height=360 width=720
+# 1) 在 Markdown 的 ```markmap 代码块开头，可以额外写 width=... 和 height=...
+#    为每个导图单独设置初始显示宽高，例如：
+#      ```markmap height=360 width=720
+#    不带单位时按 px 处理；也支持 px、%、vh、vw、rem、em。
+# 2) 下面的 size: 段是所有代码块的全局默认显示尺寸，由 markmap.ts 在构建期读取；
+#    代码块自己写了 height= 或 width= 的那一项以代码块为准。
+
+# 全局默认显示尺寸（不是官网选项）。写法与代码块开头的 height= / width= 相同，
 # 不带单位时按 px 处理；也支持 px、%、vh、vw、rem、em。
-# width、height 只写在 Markdown 代码块开头，此 YAML 文件负责全局默认选项。
+size:
+  height: 400px
+  width: 100%
 
 markmap:
   # 主题：classic（默认）、cards 或 minimal
@@ -59,7 +66,8 @@ markmap:
   # maxScale: 8
 
   # 适应画布时四周留白（px）
-  # fitPadding: 20
+  fitPadding: 12
 
-  # 适应画布时最多放大到的比例
-  # fitMaxScale: 2
+  # 适应画布时最多放大到的比例。设为 1 表示只缩不放：导图比框体小时保持原始节点大小，
+  # 不会被放大撑满（节点看起来很大）；比框体大时仍然会缩小以完整显示。
+  fitMaxScale: 1
