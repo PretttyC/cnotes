@@ -32,14 +32,7 @@ export default defineConfig({
       {
         text: '第一章：函数',
         items: [
-          { text: '1.1 入门', link: '/3ed/getting-started' },
-          { text: '1.2 编程要素', link: '/3ed/elements-of-programming' },
-          { text: '1.3 定义新函数', link: '/3ed/defining-new-functions' },
-          { text: '1.4 设计函数', link: '/3ed/designing-functions' },
-          { text: '1.5 控制', link: '/3ed/control' },
-          { text: '1.6 高阶函数', link: '/3ed/higher-order-functions' },
-          { text: '1.7 递归函数', link: '/3ed/recursive-functions' },
-          { text: '函数参考', link: '/3ed/functions' },
+          { text: '编程要素', link: '/composing-programs-3ed/1/elements-of-programming' },
         ]
       }
     ],
