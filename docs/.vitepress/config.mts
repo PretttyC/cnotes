@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitepress'
 import { markmapPlugin } from './theme/components/markmap/markmap'
 import { buildMarkmapRuntime } from './theme/components/markmap/build-markmap-runtime.mjs'
+import { pytutorFencePlugin } from './theme/components/pytutor/pytutor-fence'
 
 // 运行时导出依赖生成的 bundle。由 VitePress 加载配置时统一生成，开发与构建共用。
 await buildMarkmapRuntime()
@@ -18,6 +19,7 @@ export default defineConfig({
   markdown: {
     config(md) {
       markmapPlugin(md)
+      pytutorFencePlugin(md)
     }
   },
   themeConfig: {
@@ -34,7 +36,8 @@ export default defineConfig({
         items: [
           { text: '编程要素', link: '/composing-programs-3ed/1/elements-of-programming' },
         ]
-      }
+      },
+      { text: 'Python Tutor 示例', link: '/pytutor-demo' }
     ],
 
     socialLinks: [

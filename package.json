@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "docs:dev": "vitepress dev docs",
-    "docs:build": "vitepress build docs",
+    "docs:build": "pnpm run pytutor:gen && vitepress build docs",
+    "pytutor:gen": "python3 scripts/generate-pytutor-traces.py",
     "docs:preview": "vitepress preview docs"
   },
   "devDependencies": {
