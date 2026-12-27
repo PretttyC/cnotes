@@ -22,7 +22,7 @@ outline: 2
 ## 调用表达式(名词)
 最重要的一种复合表达式是调用表达式（call expression），它使用若干参数调用一个函数。如：max(7.5, 9.5)，  
 这个调用表达式包含多个子表达式（subexpression）：运算符（operator）是括号前面的表达式，括号内则是由逗号分隔的一组操作数（operand）表达式。
-![alt text](call-expression.png)
+![alt text](./img/call-expression.png)
 
 调用表达式中参数的顺序很重要。例如，pow 函数会计算第一个参数的幂，指数由第二个参数指定（即以第一个参数为底数、第二个参数为指数）。
 ```python
@@ -134,7 +134,7 @@ math是模块，sqrt是math模块中的函数。
 208
 ```
 需要应用四次上述求值过程。如果把每次求值的表达式都画出来，就能直观看到这个过程的层次结构。
-![alt text](expression-tree.png)
+![alt text](./img/expression-tree.png)
 这幅图叫做表达式树（expression tree）。树上的每个位置都是一个表达式以及它对应的值。
 
 重复应用第一步最终会把我们带到这样一种情形：需要求值的不再是调用表达式，而是数字符号（numeral，如 2）和名称（如 add）这样的基本表达式。我们通过以下规定来处理这些基本情况：
@@ -155,7 +155,7 @@ math是模块，sqrt是math模块中的函数。
 2
 ```
 它可以画成一台接收输入、产生输出的小机器。
-![alt text](pure-function-machine.png)
+![alt text](./img/pure-function-machine.png)
 
 ::: info 纯函数的优点
 纯函数受到了一定限制：它们不能产生副作用，也不能随时间改变行为。施加这些限制能带来实实在在的好处。首先，纯函数可以可靠地组合成复合调用表达式。我们已经看到，像 max、pow 和 sqrt 这样的函数都能很好地用于嵌套表达式中。
@@ -173,7 +173,7 @@ math是模块，sqrt是math模块中的函数。
 1 2 3
 ```
 `print` 的返回值始终是 `None`，这是 Python 中用来表示「什么都没有」的特殊值。交互式 Python 解释器不会自动打印 `None` 这个值。在 `print` 的例子里，屏幕上出现的输出其实是调用该函数时附带产生的副作用。
-![alt text](none-pure-function-machine.png)
+![alt text](./img/none-pure-function-machine.png)
 
 嵌套调用 print 是一个值得研究的有趣例子。每次调用 print 都会打印一行，而对 print 调用的返回值再次调用 print，则会打印 None。
 ```python
