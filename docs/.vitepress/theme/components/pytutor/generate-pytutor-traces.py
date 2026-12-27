@@ -13,11 +13,17 @@ import re
 import types
 from typing import Any
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+# 仓库根：向上找到含 package.json 的目录（本脚本位于 docs/.vitepress/theme/components/pytutor/）。
+ROOT = next(
+    parent
+    for parent in pathlib.Path(__file__).resolve().parents
+    if (parent / "package.json").is_file()
+)
 # cnotes 的站点源目录是 docs/src（见 docs/.vitepress/config.mts 的 srcDir），
-# 轨迹文件放在 docs/.vitepress/data/ 下供 PythonTutorBlock.vue 按 ?url 懒加载。
+# 轨迹文件放在 docs/.vitepress/cache/ 下（生成物，已被 .gitignore 忽略），
+# 供 PythonTutorBlock.vue 按 ?url 懒加载。
 DOCS_DIR = ROOT / "docs" / "src"
-OUTPUT_PATH = ROOT / "docs" / ".vitepress" / "data" / "pytutor-traces.json"
+OUTPUT_PATH = ROOT / "docs" / ".vitepress" / "cache" / "pytutor-traces.json"
 
 FENCE_RE = re.compile(r"```(?:py|python)\s+tutor([^\n]*)\n(.*?)```", re.DOTALL)
 MAX_STEPS = 500

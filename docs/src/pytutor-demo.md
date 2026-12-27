@@ -10,8 +10,9 @@ outline: 2
 写法：在代码围栏的语言后加 `tutor`，后面可以跟 `step=N`（初始停在第 N 步）、
 `cumulative=false`（只显示活跃帧）、`height=px`（组件高度）。
 
-轨迹由 `pnpm run pytutor:gen` 在构建前生成；改了围栏里的代码却没重新生成时，
-组件查不到轨迹，会退回官方 pythontutor.com 的 iframe。
+轨迹由 `docs/.vitepress/theme/components/pytutor/generate-pytutor-traces.py` 自动生成
+（dev 启动、build、以及 dev 下改动含围栏的 .md 时各跑一次）；组件查不到轨迹时，会退回
+官方 pythontutor.com 的 iframe。
 
 ## 1. 默认：可以逐步执行
 

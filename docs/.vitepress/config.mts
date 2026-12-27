@@ -2,6 +2,7 @@ import { defineConfig } from 'vitepress'
 import { markmapPlugin } from './theme/components/markmap/markmap'
 import { buildMarkmapRuntime } from './theme/components/markmap/build-markmap-runtime.mjs'
 import { pytutorFencePlugin } from './theme/components/pytutor/pytutor-fence'
+import { pytutorRegenPlugin } from './theme/components/pytutor/regen-plugin'
 
 // 运行时导出依赖生成的 bundle。由 VitePress 加载配置时统一生成，开发与构建共用。
 await buildMarkmapRuntime()
@@ -21,6 +22,10 @@ export default defineConfig({
       markmapPlugin(md)
       pytutorFencePlugin(md)
     }
+  },
+  vite: {
+    // 轨迹生成由插件接管：dev 启动与 build 各生成一次，dev 下改动含 tutor 围栏的 .md 再生成一次。
+    plugins: [pytutorRegenPlugin()]
   },
   themeConfig: {
     // https://vitepress.dev/reference/default-theme-config

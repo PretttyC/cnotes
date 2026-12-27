@@ -1,5 +1,5 @@
 <script lang="ts">
-import tracesUrl from '../../../data/pytutor-traces.json?url'
+import tracesUrl from '../../../cache/pytutor-traces.json?url'
 import type { TutorTraceMap } from './types'
 
 let cachedTraces: TutorTraceMap | null = null
