@@ -40,6 +40,7 @@ export default defineConfig({
         text: '第一章：函数',
         items: [
           { text: '编程要素', link: '/composing-programs-3ed/1/elements-of-programming' },
+          { text: '函数定义', link: '/composing-programs-3ed/1/defining-functions' },
         ]
       },
       { text: 'Python Tutor 示例', link: '/pytutor-demo' }
